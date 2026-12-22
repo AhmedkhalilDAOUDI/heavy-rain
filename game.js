@@ -23,6 +23,8 @@
     Art.set({ rain: level }); Sound.rain(level, inside);
   }
 
+  // One file of recordings per chapter, so nobody waits long for the next one.
+  function voices(who, i) { const ch = Story.tales[who].chapters[i]; if (ch) Sound.load(`voices/${who}-${ch.id}.js`); if (who === 'hatim') Sound.load('voices/hatim-sounds.js'); }
   const clip = (as, text) => `${night}|${as}|${text}`; // how the recordings are named
   function show(who, text, note, as = who) {
     const panel = $('panel'), line = $('line'); panel.hidden = false; panel.classList.remove('ready');
@@ -76,7 +78,8 @@
     rain(level, inside) { S.sky = level; weather(inside); }, // null: back to following the lies
     reveal() { named = true; },
     async card(text) { $('panel').hidden = true; $('card').firstElementChild.textContent = text; $('spoken').textContent = text; $('card').hidden = false;
-      await Promise.all([wait(1900), muted ? 0 : Promise.race([Sound.voice([clip('card', text)]), wait(6000)])]); $('card').hidden = true; },
+      let up = true; wait(3000).then(() => $('card').classList.toggle('slow', up && !muted)); // online, the voices may still be downloading
+      await Promise.all([wait(1900), muted ? 0 : Promise.race([Sound.voice([clip('card', text)]), wait(20000)])]); up = false; $('card').classList.remove('slow'); $('card').hidden = true; },
     letter: () => new Promise(done => {
       $('panel').hidden = true; $('paper').replaceChildren(...Story.letter.map(t => el('p', '', t))); $('letter').hidden = false; $('letter').scrollTop = 0; $('fold').focus({ preventScroll: true }); Sound.voice(Story.letter.map(t => clip('letter', t)));
       $('fold').onclick = e => { e.stopPropagation(); Sound.hush(); $('letter').hidden = true; done(); };
@@ -100,12 +103,12 @@
   };
 
   async function play(who, from, state) {
-    S = state; night = who; tale = Story.tales[who]; named = false; $('title').hidden = true; $('choices').setAttribute('aria-label', tale.asks); Sound.start(); Sound.mute(muted); Sound.load(`voice-${who}.js`);
+    S = state; night = who; tale = Story.tales[who]; named = false; $('title').hidden = true; $('choices').setAttribute('aria-label', tale.asks); Sound.start(); Sound.mute(muted);
     const hers = who === 'vicent' && unlocked(); $('eyeBtn').hidden = !hers; setEye(hers && S.again); // only Vicent carries her eye
     for (let i = from; i < tale.chapters.length; i++) {
-      const ch = tale.chapters[i]; if (i) store.set('save', { who, chapter: ch.id, state: S });
+      const ch = tale.chapters[i]; voices(who, i); if (i) store.set('save', { who, chapter: ch.id, state: S });
       if (!ch.ownCard) { Art.scene('black'); await g.card(ch.title); } // that chapter brings its own
-      await ch.run(g);
+      voices(who, i + 1); await ch.run(g);
     }
   }
 
@@ -120,6 +123,7 @@
   function title() {
     const menu = $('menu'), save = store.get('save', null), old = save && Story.tales[save.who], at = old ? old.chapters.findIndex(c => c.id === save.chapter) : -1;
     const add = (cls, text, fn) => { const b = el('button', cls, text); b.onclick = e => { e.stopPropagation(); fn(b); }; menu.append(b); return b; };
+    if (at > 0 || !unlocked()) at > 0 ? voices(save.who, at) : voices('vicent', 0); // the likeliest start, so its voices are ready
     menu.replaceChildren(); Art.scene('title', { rain: 0.5, cut: true });
     const back = at > 0 && add('cut', 'Continue', () => play(save.who, at, save.state)); if (back) back.append(el('span', '', `${old.name}, “${old.chapters[at].title}”`));
     if (unlocked()) { const box = el('div', 'nights'); if (back) box.append(back); nights(box, () => {}); menu.append(box); }

@@ -70,6 +70,7 @@ body.eye #note:not(:empty) { display: block; animation: seep 1.1s both; }
 #paper p:last-child { text-align: right; font-size: 1.3em; }
 #card { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; background: var(--ink); animation: seep .5s both; }
 #card p { font: 700 clamp(2.4rem, 8vw, 5.4rem)/1 var(--sign); text-align: center; letter-spacing: -.01em; padding: 1rem; text-wrap: balance; }
+#card.slow::after { content: "Loading the voices…"; position: absolute; bottom: 12vh; font: 600 .9em/1.2 var(--sign); color: var(--silver); }
 #end { position: fixed; inset: 0; z-index: 4; overflow: auto; padding: clamp(3.4rem, 11vh, 7rem) max(1.4rem, 6vw) 3rem; background: linear-gradient(90deg, rgba(5, 7, 11, .93), rgba(5, 7, 11, .74)); animation: seep 2.4s both; }
 #end > * { max-width: 41rem; }
 #end h2:focus { outline: none; }

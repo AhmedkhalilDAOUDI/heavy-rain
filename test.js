@@ -42,7 +42,8 @@ async function playOnce(who, tale, again, log) {
 
 // Hatim's favourites have to come up however his night is played
 const HATIM = [/crows/, /favourite car/, /Yakuza 0/, /tiramisu/, /basketball/, /Frieren/, /The Day I Die/, /science/, /I love my wife/, /smartest human being in history/, /women worship him/];
-global.Sound = Sound; Object.keys(Story.tales).forEach(who => require(`./voice-${who}.js`));
+global.Sound = Sound; require('./voices/hatim-sounds.js');
+Object.entries(Story.tales).forEach(([who, t]) => t.chapters.forEach(c => require(`./voices/${who}-${c.id}.js`)));
 
 (async () => {
   const ids = Object.values(Story.tales).flatMap(t => Object.keys(t.endings)); assert.equal(new Set(ids).size, ids.length, 'Two endings share an id');

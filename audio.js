@@ -1,4 +1,4 @@
-// Music, rain and effects are synthesised here. The voices, and Hatim's music and effects, are recordings in voice-*.js.
+// Music, rain and effects are synthesised here. The voices, and Hatim's music and effects, are recordings in voices/.
 const Sound = (() => {
   let ac, out, music, rainGain, rainLow, dripGain, verb, noise, muted = false;
   let track = null, timer = null, rainLevel = 0.35, indoor = true, rainOn = false;
