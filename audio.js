@@ -1,4 +1,4 @@
-// Every sound is synthesised here. No samples, no recordings, no licences needed.
+// Every sound is synthesised here, except Hatim's night, which adds recordings from hatim-sound.js.
 const Sound = (() => {
   let ac, out, music, rainGain, rainLow, dripGain, verb, noise, muted = false;
   let track = null, timer = null, rainLevel = 0.35, indoor = true, rainOn = false;
@@ -18,6 +18,22 @@ const Sound = (() => {
     rainGain = ac.createGain(); rainGain.gain.value = 0; rainGain.connect(out);
     rainLow = ac.createBiquadFilter(); rainLow.type = 'lowpass'; rainLow.frequency.value = 900; rainLow.connect(rainGain);
     for (const [rate, g] of [[1, 0.5], [0.37, 0.7]]) { const s = ac.createBufferSource(); s.buffer = noise; s.loop = true; s.playbackRate.value = rate; const v = ac.createGain(); v.gain.value = g; s.connect(v); v.connect(rainLow); s.start(); }
+  }
+
+  /* ---------- recordings: base64 in a script, because a page opened by double-click can't fetch files ---------- */
+  const clips = {}, buffers = {}; let loading = null, speaking = null;
+  function load(src) {
+    return loading || (loading = new Promise(done => { const s = document.createElement('script'); s.src = src; s.onload = done; s.onerror = () => { loading = null; done(); }; document.head.append(s); }));
+  }
+  async function buffer(name) { // null when there is no such recording: the game carries on without it
+    await loading; if (!clips[name]) return null;
+    try { return await (buffers[name] || (buffers[name] = ac.decodeAudioData(Uint8Array.from(atob(clips[name]), c => c.charCodeAt(0)).buffer))); } catch { return null; }
+  }
+  function hush() { if (!speaking) return; const v = speaking; speaking = null; if (v.src) { v.gain.gain.setTargetAtTime(0, ac.currentTime, 0.03); v.src.stop(ac.currentTime + 0.2); } music.gain.setTargetAtTime(0.8, ac.currentTime, 0.4); }
+  async function voice(text) {
+    if (!ac) return; hush(); const v = speaking = {}, b = await buffer(text); if (speaking !== v) return; if (!b) { speaking = null; return; }
+    v.src = ac.createBufferSource(); v.gain = ac.createGain(); v.src.buffer = b; v.src.connect(v.gain); v.gain.connect(out); v.src.onended = () => { if (speaking === v) hush(); };
+    music.gain.setTargetAtTime(0.4, ac.currentTime, 0.15); v.src.start();
   }
 
   /* ---------- instruments: t is absolute time, bus is where it goes ---------- */
@@ -92,6 +108,7 @@ const Sound = (() => {
       const N = { 0: 69, 3: 76, 6: 72, 9: 71, 16: 67, 19: 74, 22: 71, 25: 64 }; if (N[s]) I.vibes(b, t, N[s], 0.13);
       if (s === 0) I.keys(b, t, [45, 52, 60], 6, 0.045); if (s === 16) I.keys(b, t, [43, 50, 59], 6, 0.045);
     } },
+    hill: { clip: 'hill' }, // Hatim's, recorded
   };
 
   // A small pump that schedules a little ahead of the clock. Used live and by the offline check.
@@ -100,10 +117,11 @@ const Sound = (() => {
   }
   function playMusic(name, fadeTime = 1.6) {
     if (!ac || (track && track.name === name)) return;
-    if (track) { const b = track.bus; b.gain.cancelScheduledValues(ac.currentTime); b.gain.setValueAtTime(b.gain.value, ac.currentTime); b.gain.linearRampToValueAtTime(0, ac.currentTime + fadeTime); setTimeout(() => b.disconnect(), fadeTime * 1000 + 3500); track = null; }
+    if (track) { const b = track.bus; b.gain.cancelScheduledValues(ac.currentTime); b.gain.setValueAtTime(b.gain.value, ac.currentTime); b.gain.linearRampToValueAtTime(0, ac.currentTime + fadeTime); const s = track.src; setTimeout(() => { if (s) s.stop(); b.disconnect(); }, fadeTime * 1000 + 3500); track = null; }
     if (!name) return;
     const bus = ac.createGain(); bus.connect(music); bus.gain.setValueAtTime(0, ac.currentTime); bus.gain.linearRampToValueAtTime(1, ac.currentTime + Math.min(fadeTime, name === 'fight' ? 0.05 : fadeTime));
-    track = { name, t: TUNES[name], bus, step: 0, next: ac.currentTime + 0.1 };
+    const mine = track = { name, t: TUNES[name], bus, step: 0, next: ac.currentTime + 0.1 };
+    if (mine.t.clip) buffer(mine.t.clip).then(b => { if (!b || track !== mine) return; const s = mine.src = ac.createBufferSource(); s.buffer = b; s.loop = true; s.connect(bus); s.start(); });
   }
 
   const SFX = {
@@ -121,6 +139,8 @@ const Sound = (() => {
     drip(t) { const o = osc(out, 'sine', 900, t, 0.002, 0.06, 0.1, 0, 1); o.frequency.exponentialRampToValueAtTime(1500, t + 0.07); },
   };
 
+  for (const name of ['crows', 'hoop', 'engine', 'horn', 'shovel']) SFX[name] = () => buffer(name).then(b => { if (!b) return; const s = ac.createBufferSource(); s.buffer = b; s.connect(out); s.start(); });
+
   function applyRain(time = 1.5) {
     if (!ac) return; const t = ac.currentTime, v = rainOn ? (indoor ? 0.05 + rainLevel * 0.24 : 0.06 + rainLevel * 0.34) : 0;
     rainGain.gain.setTargetAtTime(rainLevel <= 0 ? 0 : v, t, time / 3); rainLow.frequency.setTargetAtTime(indoor ? 480 + rainLevel * 420 : 2400 + rainLevel * 3200, t, 0.3);
@@ -129,10 +149,10 @@ const Sound = (() => {
   return {
     start() {
       if (ac) return; build(new (window.AudioContext || window.webkitAudioContext)()); rainOn = true; out.gain.value = muted ? 0 : 0.9; applyRain();
-      timer = setInterval(() => { if (track && ac.state === 'running') schedule(track, ac.currentTime + 0.25); if (rainLevel <= 0 && rainOn && Math.random() < 0.03) SFX.drip(ac.currentTime); }, 60);
+      timer = setInterval(() => { if (track && track.t.play && ac.state === 'running') schedule(track, ac.currentTime + 0.25); if (rainLevel <= 0 && rainOn && Math.random() < 0.03) SFX.drip(ac.currentTime); }, 60);
       document.addEventListener('visibilitychange', () => document.hidden ? ac.suspend() : ac.resume());
     },
-    music: playMusic,
+    music: playMusic, load, voice, hush, clips: c => Object.assign(clips, c), has: name => name in clips,
     sfx(name) { if (!SFX[name]) throw new Error('No sound ' + name); if (ac && ac.state === 'running') SFX[name](ac.currentTime + 0.01); },
     rain(level, inside) { rainLevel = level; if (inside !== undefined) indoor = inside; applyRain(level <= 0 ? 5 : 1.5); },
     mute(m) { muted = m; if (ac) out.gain.setTargetAtTime(m ? 0 : 0.9, ac.currentTime, 0.05); },

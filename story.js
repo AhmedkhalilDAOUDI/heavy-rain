@@ -409,6 +409,6 @@ const Story = (() => {
   }
   const vicent = { name: 'Vicent', tag: 'the runaway', asks: 'What does Vicent do?', chapters, endings,
     recap: end => ({ from: 'withheld', head: end === 'truth' ? 'What he could have told her sooner' : 'What he never told her', empty: 'Nothing. He told her all of it.' }) };
-  return { tales: { vicent }, letter, fresh, record }; // tales.js adds the other three
+  return { tales: { vicent }, letter, fresh, record }; // tales.js adds the other four
 })();
 if (typeof module !== 'undefined') module.exports = Story;

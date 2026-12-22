@@ -1,4 +1,4 @@
-// The same night, from three other people who were in the room. Same g.* functions as story.js.
+// The same night, from four other people who saw it. Same g.* functions as story.js.
 // They open once Vicent's story has been finished. An option's `note` is something Lisa notices.
 (() => {
   const Tales = typeof module !== 'undefined' ? require('./story.js') : Story;
@@ -510,6 +510,155 @@
     ],
   };
 
-  Object.assign(Tales.tales, { lisa, edith, niko });
+  /* ================= HATIM ================= */
+  const F_ = 'HER FATHER', B_ = 'MY BROTHER', W_ = 'MY WIFE';
+  const hatim = {
+    name: 'Hatim', tag: 'the gravedigger', asks: 'What does Hatim do?', sound: 'hatim-sound.js', // the only night with a recorded voice
+    recap: () => ({ from: 'notes', head: 'What the crows brought him', empty: 'Nothing. They’d had a hard month too.' }),
+    endings: {
+      whole: { title: 'Nothing is lost', line: 'Hatim gave Dianna back her eye.' },
+      beside: { title: 'Two feet to the left', line: 'Hatim buried them side by side, and told nobody.' },
+      brother: { title: 'The smartest man in history', line: 'Hatim’s brother walked down to the gate.' },
+    },
+    chapters: [
+      { id: 'hill', title: 'Good Company', async run(g) {
+        g.rain(0, false); g.scene('hill', { ball: true }); g.music('hill', 2); await g.wait(900);
+        await g.n('My name’s Hatim. I dig the graves, up on the hill.');
+        await g.n('It’s good work. Nobody’s in a hurry, and I’ve never had a complaint.');
+        g.sfx('crows');
+        await g.n('And I’ve got the crows. I give them my crusts, and they go away and think about it, and they bring me something back.');
+        await g.n('I hum while I dig. It’s a song called “The Day I Die”. It’s more cheerful up here than you’d think.');
+        await g.n('There’s a basketball hoop on the back of the tool shed. That Friday was dry, and I’d time for one shot before I went home to my wife.');
+        const shot = await g.timed(7, [
+          { id: 'board', t: 'Off the backboard.' }, { id: 'clean', t: 'Nothing but net.' },
+          { id: 'pass', t: 'Pass it to the crow.', note: 'A bottle top. For the assist.' },
+        ]);
+        if (shot === 'board' || shot === 'clean') g.sfx('hoop');
+        await g.n({ board: 'In. My brother once explained to me why that works, and I missed the next nine.', clean: 'In. Eleven crows saw it, and not one of them will back me up.',
+          pass: 'It let the ball go past, and gave me the look my wife gives me. But there was a bottle top on the wall in the morning.', late: 'I was thinking about my wife, and the ball rolled off down the hill. It happens more than you’d think.' }[shot]);
+        g.scene('duo', { place: 'hill', left: 'hatim', right: null });
+        await g.n('I should tell you about my brother. He’s the smartest human being in history. I’m not boasting. They’ve checked.');
+        await g.n('And women worship him. I mean with candles. I’ve had widows ask me, at the graveside, if he was coming.');
+        await g.n('Me, I liked science, at primary school. The teacher said that nothing is ever lost, it only turns into something else. I put my hand up and asked where it goes. I’ve been looking into it ever since.');
+        g.sfx('thunder'); g.lightning(); g.rain(null); await g.wait(900);
+        await g.n('Then it started to rain.');
+        await g.n('On the Sunday, my brother rang me at four in the morning. A man had come to him with a letter, he said, and asked for something nobody had ever done.');
+        await g.n('“What did you tell him?” I said. “I told him it would take an hour,” said my brother.');
+      } },
+      { id: 'trousers', title: 'The Stitching', async run(g) {
+        g.rain(null, false); g.scene('hearse', { place: 'hill' }); g.music('hill'); g.sfx('engine'); await g.wait(700);
+        await g.n('She came up the hill that week in my favourite car. Other men like a sports car. But nobody takes his hat off to a sports car.');
+        await g.n('I always have a last look before I close the box. She was twenty-six. One eye was shut. The other was sewn shut, with the neatest stitching I’ve ever seen.');
+        await g.n('I knew that stitching. He did my trousers for my wedding.');
+        g.scene('duo', { place: 'hill', left: 'father', right: 'hatim', leftIs: F_ });
+        await g.n('Her father came every day after that, and stood in the rain. In the fourth week, he spoke to me.');
+        await g.say(F_, '“You closed the box,” he said. “Was she all there?”');
+        const all = await g.choose([
+          { id: 'missing', k: 'truth', t: '“No. Somebody had taken her eye.”', note: 'A pen from the bingo hall. It had been in a car crash.' },
+          { id: 'asleep', k: 'lie', t: '“She looked like she was asleep.”' },
+          { id: 'digging', k: 'silent', t: 'Go on digging.' },
+        ]);
+        await g.say(F_, { missing: '“I know,” he said. “I wanted to see if anybody would say it.”', asleep: '“With both eyes?” he said. So he knew.', digging: 'He watched me do a foot and a half. “I thought so,” he said.' }[all]);
+        await g.say(F_, '“Who would do that to her?”');
+        await g.n('I looked at my trousers.');
+        const who = await g.choose([
+          { id: 'mine', k: 'truth', t: '“My brother.”', note: 'A trouser button. The crows believed him.' },
+          { id: 'only', k: 'lie', t: '“I only do the digging.”' },
+          { id: 'whatif', k: 'silent', t: '“What would you do, if you knew?”' },
+        ]);
+        await g.say(F_, { mine: '“The one with the candles?” He patted my arm. “You’re tired, my friend. Go home.” Nobody ever believes he’s my brother.',
+          only: '“Then I’ll ask the television,” he said.', whatif: '“Sell the boat,” he said.' }[who]);
+        await g.n('That Thursday there was a man on the news, with a price on him. I told my wife all of it. I tell her everything. It saves time.');
+      } },
+      { id: 'outside', title: 'Across the Road', async run(g) {
+        g.rain(null, false); g.scene('hearse', { place: 'bar' }); g.music('bar');
+        await g.n('Fridays, the barmaid at the Magpie kept me two slices of tiramisu. One for me and one for my wife. Or both for my wife, depending on my wife.');
+        await g.n('So I was parked across the road. Other people will tell you about that night, and not one of them will mention a hearse. Nobody does. They look at something else until it’s gone.');
+        g.sfx('crows');
+        await g.n('Crows don’t fly at night. There were eleven of them on the roof of that bar.');
+        g.music(null, 1);
+        await g.n('Then a van pulled up, and five men got out in the rain.');
+        const act = await g.timed(5, [
+          { id: 'horn', t: 'Lean on the horn.' }, { id: 'beam', t: 'Put the headlights on them.' },
+          { id: 'step', t: 'Get out of the car.', note: 'A bit of dark glass, off somebody’s fancy old spectacles.' },
+        ]);
+        if (act === 'horn') { g.sfx('horn'); await g.wait(700); }
+        await g.n({ horn: 'It plays one long, low note. The man in front took his hat off to me, out of habit. Then he put it back on, and shot the window.',
+          beam: 'They all stood there in the light with their heads bowed. People do. Then the one in the hat remembered what he’d come for.',
+          step: '“Don’t you be a hero,” my wife always says. “I’ve only got the one of you.” I had one foot on the road when the window went.',
+          late: 'I was looking at the crows. When I looked back, the window had gone.' }[act]);
+        g.sfx('farshot'); g.sfx('glass'); g.lightning(); g.shake(0.6); await g.wait(500);
+        g.music('fight', 0.4); g.scene('chair', { num: 5, hold: false, cut: true }); g.sfx('hit'); g.shake(0.6);
+        await g.n('I saw him pick up the chair. I’ve finished Yakuza 0 four times, so I knew what came next. It’s my favourite game. But they always get up again, in the game.');
+        g.music(null, 0.3); g.scene('hearse', { place: 'bar' });
+        await g.n('A boy ran out, past my bonnet. Then one shot. Then nothing, for a long time.');
+        g.sfx('crows'); g.lightning(); await g.wait(500);
+        await g.n('Then two more, and all the crows went up at once.');
+        g.scene('street', { pair: true, relic: false }); g.music('her', 3);
+        await g.n('He carried her out. I’m not a doctor. But I looked at her, and I thought, six minutes. And the hospital’s fourteen.');
+        const six = await g.choose([
+          { id: 'engine', t: 'Start the engine anyway.' },
+          { id: 'ring', t: 'Ring my brother.' },
+          { id: 'dark', t: 'Switch off the headlights.', note: 'A hair slide. He took it to her mother.' },
+        ]);
+        await g.n({ engine: 'I opened the back. He looked at the car, and he looked at me, and he shook his head. He was right. You don’t put somebody in there who can still see it.',
+          ring: 'I told him where the wound was. It went very quiet. It’s the only time I’ve ever heard my brother not know something.',
+          dark: 'I love that car. But I didn’t want it to be the last thing she looked at.' }[six]);
+        await g.n('So I took my hat off, and I waited. It was a bit less than six.');
+        await g.n('There was a box on the end of the bar, afterwards, with my name on it. Two slices.');
+      } },
+      { id: 'pickmeup', title: 'Pick Me Up', async run(g) {
+        g.rain(null, false); g.scene('hearse', { place: 'hill' }); g.music('hill', 3);
+        await g.n('A few days later I went to fetch him, too, from a street not very far from the bar.');
+        await g.n('There’s a show my wife and I love, Frieren. An elf lives for a thousand years, and she’s sorry that she never asked a man more questions while he was alive.');
+        await g.n('So I asked my brother up to the hill.');
+        g.scene('duo', { place: 'hill', left: 'brother', right: 'hatim', leftIs: B_, candles: true });
+        await g.n('Some women came with him, at a respectful distance, with candles. In that rain. I don’t know how they do it.');
+        const ask = await g.choose([
+          { id: 'why', t: '“Why did you do it?”' }, ...(g.s.flags.ring ? [] : [{ id: 'work', t: '“Could he see out of it?”' }]), // on the phone was the only time he didn’t know something
+          { id: 'knew', t: '“I knew your stitching.”', note: 'A needle, still threaded.' },
+        ]);
+        await g.say(B_, { why: '“She’d asked,” he said. “In writing. And there was nobody else who could.”', work: '“He shouldn’t have been able to,” he said. “He could. I don’t know why. Please don’t tell anybody that I said that.”',
+          knew: 'He looked at my trousers, and his face went. “It’s the rain,” said the smartest man in history.' }[ask]);
+        await g.n('Then we saw her father, down at the gate. He’d followed the car.');
+        const end = await g.choose([
+          { id: 'whole', k: 'truth', t: 'Give him what he came for.' },
+          { id: 'beside', k: 'silent', t: 'Bury them together. Tell nobody.', note: 'A black button, off a good coat.' },
+          { id: 'brother', k: 'truth', t: '“You tell him,” I say to my brother.' },
+        ]);
+        if (end === 'whole') {
+          await g.n('It took my brother an hour. I opened the ground, and I closed the box again myself.');
+          g.scene('duo', { place: 'hill', left: 'father', right: 'hatim', leftIs: F_ });
+          await g.n('“She’s all there,” I told her father.');
+          await g.say(F_, 'He took his time. “So is he your brother,” he said, “or isn’t he?”');
+          g.rain(0); await g.wait(1500);
+          await g.n('It stopped raining while I was filling her in. I know why rain stops. I was good at science. I took my hat off anyway.');
+        }
+        if (end === 'beside') {
+          await g.n('I told her father that there was nothing to find. He looked at me for a long time, and he went home.');
+          g.scene('hill', { open: true }); g.sfx('shovel');
+          await g.n('Then I dug the last one again, in the dark, two feet to the left. So that he’s next to her, on the side where the eye should be.');
+          await g.n('I don’t know if she’d want him there. I thought I’d let them discuss it. They’ve got the time.');
+        }
+        if (end === 'brother') {
+          g.scene('hill', { gate: true, candles: true });
+          await g.n('He’s explained the universe to kings. It took him four goes to say one sentence to that man.');
+          await g.n('Her father hit him. Then he held on to him. They stood like that for so long that I went and looked at the hoop, because it was private.');
+          g.scene('duo', { place: 'hill', left: 'brother', right: 'hatim', leftIs: B_ });
+          await g.say(B_, '“How do you do this every day?” said my brother.');
+          await g.n('“You go home afterwards,” I said.');
+        }
+        g.sfx('crows'); await g.wait(700);
+        g.rain(end === 'whole' ? 0 : null, true); g.scene('supper'); await g.wait(900);
+        await g.n('So I went home. My wife had taken the box out of the freezer, and there were two forks on the table.');
+        await g.say(W_, '“Do you know what it means?” she said. “Tiramisu? It means ‘pick me up’.”');
+        await g.n('“That’s what I do,” I said.');
+        await g.n('“Have both,” I said. She pushed one across to me. I love my wife.');
+        await g.wait(900); await g.end(end);
+      } },
+    ],
+  };
+
+  Object.assign(Tales.tales, { lisa, edith, niko, hatim });
   if (typeof module !== 'undefined') module.exports = Tales;
 })();

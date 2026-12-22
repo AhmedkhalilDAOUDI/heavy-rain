@@ -245,7 +245,24 @@ const Art = (() => {
     if (o.cap) { fill('M58,-66 C54,-112 -20,-132 -66,-100 C-84,-86 -84,-66 -74,-58 L20,-62 Z', o.cap); fill('M14,-68 C44,-76 84,-70 104,-54 C78,-54 48,-54 18,-56 Z', o.capD); line('M-72,-62 L22,-66', o.capD, 5); }
     if (o.hat) { fill('M46,-68 C50,-120 30,-152 -6,-140 C-40,-154 -70,-136 -66,-72 Z', o.hat); fill('M-68,-90 L48,-86 L47,-66 L-68,-70 Z', '#7a1f1b'); fill('M-124,-60 C-70,-86 60,-84 112,-58 C60,-50 -60,-46 -124,-60 Z', o.hat); line('M-118,-60 C-70,-76 60,-74 106,-58', 'rgba(255,220,170,.25)', 2.5); }
   }
+  function crow(x, y, s, flip = 1, fly = 0) {
+    at(x, y, s, 0, () => {
+      if (fly) { const w = calm ? -10 : Math.sin(now * 9 + fly) * 20; fill('M-20,0 C-8,-8 10,-8 22,-2 L30,1 L22,4 C8,8 -8,6 -34,8 Z', '#07080c'); poly([-8, -2, 8, -2, -4, -26 - w, -22, -30 - w], '#07080c'); return; }
+      const peck = calm ? 0 : rnd(Math.floor(now * 1.3) + x) > 0.8 ? 5 : 0;
+      fill('M-44,16 L-20,-8 C-10,-22 8,-26 16,-14 C22,0 12,16 -8,18 Z', '#07080c'); oval(18, -22 + peck, 11, 10, '#07080c'); poly([26, -27 + peck, 44, -20 + peck, 26, -16 + peck], '#15171e');
+      line('M-2,16 L-4,28 M6,15 L6,28', '#07080c', 2.5); line('M-26,2 C-14,-8 0,-12 8,-8', 'rgba(120,150,190,.35)', 2); oval(21, -24 + peck, 2, 2, '#c9d8e1');
+    }, flip);
+  }
+  const candle = (x, y, s = 1) => { glow(x, y - 16 * s, 60 * s, '255,190,90', 0.6); rect(x - 3 * s, y - 10 * s, 6 * s, 16 * s, '#efe4cb'); oval(x, y - 16 * s, 3 * s, (6 + boil(x, 2)) * s, '#ffd27a'); };
+  // Hatim, and one of the eleven
+  const digger = () => { man({ coat: '#5b4632', coatD: '#3a2b1f', hair: '#17110f', beard: 1, cap: '#c08a2e', capD: '#7d561a', iris: '#5c3d22', light: '#d3a077', shade: '#4d2d27' }); crow(-112, 150, 1.35); };
+  const genius = () => {
+    cx.save(); cx.globalAlpha = 0.16; for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8 + (calm ? 0 : now * 0.05); poly([0, -20, Math.cos(a) * 420, -20 + Math.sin(a) * 420, Math.cos(a + 0.18) * 420, -20 + Math.sin(a + 0.18) * 420], '#ffd98a'); } cx.restore(); glow(0, -20, 260, '255,214,140', 0.4);
+    man({ coat: '#efe6d3', coatD: '#c9bb9f', hair: '#17110f', iris: '#6b4a24', light: '#d9a77d', shade: '#5a352c', tie: 1 });
+    fill('M50,-66 C58,-112 8,-138 -34,-122 C-84,-108 -96,-50 -78,0 C-74,22 -84,36 -96,44 C-70,52 -48,40 -46,14 C-44,-24 -24,-52 14,-60 C30,-62 42,-58 50,-66 Z', '#17110f'); line('M34,-92 C-10,-112 -56,-90 -66,-34', '#5e463a', 3); line('M20,-78 C-14,-86 -44,-66 -52,-24', '#5e463a', 2.4);
+  };
   const PORTRAIT = {
+    hatim: () => digger(), brother: () => genius(),
     vicent: s => vicent({ glasses: state.glasses, smile: s }),
     daniel: s => vicent({ tied: 1, clean: 1, smile: s }),
     lisa: () => lisa({ smile: state.smile, down: state.offShift, eyes: blink(1) }),
@@ -461,7 +478,30 @@ const Art = (() => {
 
   /* ---------- places two people can talk ---------- */
   function loaf(x, y, s) { at(x, y, s, 0, () => { fill('M-36,0 C-42,-34 -22,-42 0,-42 C22,-42 42,-34 36,0 Z', '#b56a26'); fill('M-30,-14 C-28,-32 -14,-37 0,-37 C16,-37 28,-32 31,-16 C10,-24 -10,-24 -30,-14 Z', '#dd9a4a'); for (let i = -1; i < 2; i++) line(`M${i * 16 - 6},-32 L${i * 16 + 6},-20`, '#f6d79c', 3.5); }); }
+  const stone = (x, y, q, c = '#6f7b80') => at(x, y, q, 0, () => { fill('M-26,0 L-26,-60 C-26,-92 26,-92 26,-60 L26,0 Z', c); fill('M-26,0 L-26,-60 C-26,-84 -8,-86 -6,-82 C-16,-76 -16,-60 -16,0 Z', 'rgba(255,255,255,.12)'); });
+  function hillside() { // Hatim's cemetery at dusk
+    rect(-B - 100, 0, B * 2 + 200, 720, vgrad(0, 540, '#141d33', '#3b4562', '#8a6a6c', '#c98d62')); cityEdge(505, 8, '#2a2f45', 'rgba(255,200,120,.4)');
+    poly([-B - 100, 500, -420, 440, 0, 470, 460, 425, B + 100, 500, B + 100, 760, -B - 100, 760], '#26332f');
+    for (let i = 0; i < 13; i++) stone(-760 + i * 122 + rnd(i) * 40, 500 + rnd(i + 9) * 34, 0.55 + rnd(i + 4) * 0.3);
+  }
+  function bareTree(x, y, s) {
+    at(x, y, s, 0, () => { poly([-16, 0, -7, -330, 6, -330, 18, 0], '#0c1012'); for (const [ax, ay, bx, by] of [[0, -200, -120, -300], [0, -240, 110, -330], [-2, -300, -70, -410], [2, -310, 60, -420], [-70, -258, -140, -250], [60, -290, 130, -270]]) limb(ax, ay, bx, by, 7, 2, '#0c1012'); });
+    [[-120, -318, 1], [-68, -428, -1], [58, -438, 1], [108, -348, -1], [-138, -268, 1]].forEach(([a, b, f], i) => crow(x + a * s, y + b * s, 0.8 * s, f));
+  }
+  function limo(x, y, s) { // his favourite car
+    at(x, y, s, 0, () => {
+      oval(0, 8, 330, 14, 'rgba(0,0,0,.5)');
+      fill('M-300,-20 L-300,-96 C-298,-146 -276,-158 -240,-158 L60,-158 C96,-156 118,-118 134,-98 L262,-88 C296,-84 304,-62 304,-20 Z', '#07080d');
+      fill('M-272,-104 L-268,-136 C-264,-144 -256,-146 -244,-146 L-60,-146 L-60,-104 Z', '#d9b27a'); fill('M-40,-104 L-40,-146 L52,-146 C80,-142 96,-118 106,-104 Z', '#4b6377');
+      if (state.place === 'hill') { poly([-250, -104, -250, -122, -90, -122, -78, -112, -90, -104], '#5a2c17'); for (let i = 0; i < 6; i++) oval(-226 + i * 24, -126, 10, 7, i % 2 ? '#efe4cb' : '#bf3126'); }
+      line('M-290,-92 L128,-92', '#8d97a3', 2.5); line('M-296,-52 L300,-52', '#39404c', 2); line('M-232,-150 C-150,-156 -20,-156 56,-150', 'rgba(170,200,230,.55)', 2.5);
+      for (const w of [-196, 206]) { oval(w, -14, 40, 40, '#020305'); oval(w, -14, 21, 21, '#9aa4ae'); oval(w, -14, 9, 9, '#2b3038'); }
+      oval(296, -66, 8, 12, '#fff0c4'); glow(300, -66, 150, '255,225,160', 0.75); poly([300, -70, 620, -130, 620, 10, 300, -58], 'rgba(255,230,170,.10)'); rect(-304, -72, 8, 20, '#bf3126');
+      oval(30, -122, 12, 14, '#0d0f15'); poly([14, -128, 18, -138, 40, -138, 54, -128], '#0d0f15');
+    });
+  }
   const PLACE = {
+    hill() { hillside(); bareTree(-10, 560, 0.86); if (state.candles) for (let i = 0; i < 7; i++) candle(-105 + i * 34, 505 + (i % 2) * 12, 0.8); rainfall(-W / 2 - 220, 0, W + 440, 720, rainNow * 2.6, 0.16); },
     bar() { rect(-B, 0, B * 2, 720, vgrad(0, 640, '#150a0d', '#3c1a10', '#1d0c0c')); windowPane(-640, 60, 470, 460, 0.32); rect(-B - 400, 0, B - 254, 720, '#120b10'); shelves(70, 180, 700, 3, 148); lamp(-20, 66, 1.05); },
     window() { rect(-B - 100, 0, B * 2 + 200, 720, vgrad(0, 640, '#131c1a', '#21342c', '#150f0d')); for (let i = -14; i < 14; i++) rect(i * 80, 0, 2, 720, 'rgba(0,0,0,.25)'); windowPane(-330, 44, 660, 470, 0.5); lamp(-470, 90, 0.9); lamp(470, 90, 0.9); },
     street() {
@@ -586,6 +626,50 @@ const Art = (() => {
       for (let i = 0; i < 4; i++) rect(-24, 160 + i * 80, 168, 5, '#7d1712'); for (let i = 1; i < 3; i++) rect(-24 + i * 56, 160, 5, 400, '#7d1712');
       if (state.outside) dianna(-108, 590, 1.35, 0.9, state.outside);
       splashes(566, 712, rainNow * 1.5); rainfall(-W / 2, 0, W, 720, rainNow * 3.2, 0.2);
+    },
+
+    hill() { // the whole of Hatim's kingdom
+      hillside(); bareTree(-330, 600, 1.05);
+      fit(40, 250, 640, () => {
+        cx.translate(0, state.ball ? -120 : -90); // clear of the text
+        rect(130, 330, 170, 230, '#3a251b'); for (let i = 0; i < 5; i++) rect(130 + i * 36, 330, 2, 230, 'rgba(0,0,0,.35)'); poly([112, 336, 215, 262, 318, 336], '#1c1412');
+        rect(172, 354, 86, 58, '#d8cdb5'); rect(200, 376, 30, 24, '#d8cdb5'); cx.strokeStyle = '#bf3126'; cx.lineWidth = 3; cx.strokeRect(200, 376, 30, 24); cx.lineWidth = 5; cx.beginPath(); cx.ellipse(215, 414, 25, 7, 0, 0, 7); cx.stroke();
+        for (let i = 0; i < 6; i++) line(`M${191 + i * 9.6},417 L${199 + i * 6.4},446`, 'rgba(240,235,220,.7)', 1.6);
+        crow(290, 288, 0.8, -1); crow(140, 300, 0.7);
+        if (state.ball) { const t = calm ? 0.5 : (now * 0.55) % 1.6, p = Math.min(1, t), x = 34 + 181 * p, y = 440 - 26 * p - 420 * p * (1 - p) + (t > 1 ? (t - 1) * 330 : 0); oval(x, y, 17, 17, '#d5702a'); cx.save(); cx.translate(x, y); cx.rotate(t * 5); line('M-17,0 L17,0 M0,-17 L0,17 M-12,-12 C-4,-4 -4,4 -12,12 M12,-12 C4,-4 4,4 12,12', '#4a200d', 1.8); cx.restore(); }
+        if (state.open) { stone(-128, 610, 1.15, '#d9d6ca'); stone(10, 610, 1.15, '#d9d6ca'); poly([-46, 622, 66, 622, 84, 664, -58, 664], '#0a0807'); fill('M84,664 C92,622 130,610 160,640 L176,664 Z', '#4a3323'); }
+        if (state.gate) {
+          at(-60, 640, 1.4, 0, () => figure({ ...STAND, h: [4, -168], a: [[26, -112], [36, -84]] }, '#0a0c12', { hair: 'hat', coat: 1 }));
+          at(34, 640, 1.4, 0, () => figure({ ...STAND, h: [-3, -170], a: [[-24, -106], [-30, -80]] }, '#efe6d3', { coat: 1, face: -1 })); for (let i = 0; i < 6; i++) candle(120 + i * 30, 612 + (i % 2) * 14);
+        } else at(state.open ? 190 : 20, 640, 1.42, 0, () => {
+          const up = state.ball; figure({ ...STAND, h: [3, -168], a: up ? [[24, -150], [22, -186]] : [[26, -112], [34, -92]], b: up ? [[8, -160], [16, -190]] : [[-22, -106], [-18, -70]] }, '#0b0c10', { hair: 'cap', coat: 1 });
+          if (!up) { limb(36, -176, 34, -20, 2.5, 2.5, '#6b4a2c'); fill('M22,-26 L46,-26 L45,2 C40,12 28,12 23,2 Z', '#7f8a94'); }
+        });
+      }, 110);
+      for (let i = 1; i < 4; i++) crow(((i * 330 + (calm ? 0 : now * 46)) % (W + 300)) - W / 2 - 150, 120 + i * 38, 0.7, 1, i);
+      rainfall(-W / 2, 0, W, 720, rainNow * 2.6, 0.16);
+    },
+
+    hearse() { // nobody looks at it for long
+      if (state.place === 'bar') {
+        rect(-B, 0, B * 2, 720, vgrad(0, 540, '#0a121d', '#172a3b', '#27465a')); cityEdge(520, 8, '#101e2c'); cityEdge(530, 33, '#0a131d', 'rgba(240,190,100,.28)');
+        rect(-170, 200, 520, 340, '#080a10'); rect(-130, 320, 250, 130, '#c9752a'); glow(0, 385, 230, '245,160,60', 0.6); for (let i = 0; i < 4; i++) { oval(-98 + i * 60, 392 - (i % 2) * 7, 10, 13, '#2a120b'); rect(-114 + i * 60, 404 - (i % 2) * 7, 32, 50, '#2a120b'); }
+        rect(-8, 320, 6, 130, '#080a10'); neon(-30, 250, 0.72); rect(190, 330, 90, 210, '#160c0b'); for (let i = 0; i < 11; i++) crow(-158 + i * 49, 184 + (i % 3) * 2, 0.5, i % 2 ? 1 : -1);
+        state.reflect = -20; state.reflect2 = 250; road(540); streetlight(-380, 580, 1.05); if (flash > 0) dianna(-260, 566, 1, Math.min(0.8, flash * 1.4));
+      } else { hillside(); bareTree(-360, 590, 1); poly([-B, 545, B, 530, B, 760, -B, 760], '#16181d'); crow(420, 516, 0.9, -1); crow(500, 520, 0.8); }
+      fit(20, 330, 640, () => { limo(0, 598, 1); crow(170, 482, 0.8, -1); }, 60);
+      splashes(600, 712, rainNow * 1.4); rainfall(-W / 2, 0, W, 720, rainNow * 3.1, 0.2);
+    },
+
+    supper() { // two slices, two forks
+      rect(-B, 0, B * 2, 720, vgrad(0, 640, '#3a2320', '#6d3f2b', '#2b1714')); windowPane(-150, 50, 300, 230, 0.5); lamp(0, 30, 0.7);
+      poly([-B, 370, B, 360, B, 760, -B, 760], '#8a5530'); poly([-B, 370, B, 360, B, 368, -B, 379], '#d99a5a'); glow(0, 410, 420, '255,190,110', 0.4);
+      const slice = x => at(x, 560, 1, 0, () => {
+        oval(0, 34, 86, 20, '#f2ead9'); oval(0, 31, 68, 14, '#d9cdb6'); poly([-52, 26, 52, 26, 52, -34, -52, -34], '#f6e6c4');
+        rect(-52, 6, 104, 13, '#7a4a28'); rect(-52, -19, 104, 12, '#7a4a28'); poly([-52, -34, 52, -34, 40, -48, -40, -48], '#4a2616'); for (let i = 0; i < 16; i++) oval(-44 + rnd(i + x) * 88, -41 + rnd(i + 30) * 8, 2, 1.4, '#2b140b');
+      });
+      const fork = (x, f) => at(x, 572, 1, f * 0.12, () => { rect(-2.5, -20, 5, 74, '#cfd6db'); poly([-9, -52, -6, -52, -5, -30, -2, -30, -1.5, -52, 1.5, -52, 2, -30, 5, -30, 6, -52, 9, -52, 8, -20, -8, -20], '#cfd6db'); });
+      fit(0, 235, 560, () => { cx.translate(0, -105); slice(-100); slice(100); fork(-208, -1); fork(208, 1); }, 90);
     },
 
     grave() { // two on the same hill
@@ -768,7 +852,7 @@ const Art = (() => {
     scene(name, props = {}) {
       if (!scenes[name]) throw new Error('No scene ' + name);
       const moved = name === 'duo' && ['place', 'left', 'right'].some(k => k in props && props[k] !== state[k]);
-      Object.assign(state, { outside: '', asleep: false, offShift: false, leftIs: '', rightIs: '' }, props); if (moved || name !== state.scene || props.cut) { state.scene = name; since = 0; fade = props.cut ? 1 : 0; cam.x = 0; cam.side = 0; } },
+      Object.assign(state, { outside: '', candles: false, ball: false, open: false, gate: false, asleep: false, offShift: false, leftIs: '', rightIs: '' }, props); if (moved || name !== state.scene || props.cut) { state.scene = name; since = 0; fade = props.cut ? 1 : 0; cam.x = 0; cam.side = 0; } },
     set(props) { if ('kiss' in props) since = 0; Object.assign(state, props); },
     lightning() { flash = 1; }, shake(a = 1) { shake = a; },
     names: Object.keys(scenes), places: Object.keys(PLACE), people: Object.keys(PORTRAIT),

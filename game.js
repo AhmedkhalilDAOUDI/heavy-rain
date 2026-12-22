@@ -26,6 +26,7 @@
   function show(who, text, note) {
     const panel = $('panel'), line = $('line'); panel.hidden = false; panel.classList.remove('ready');
     $('choices').replaceChildren(); $('who').textContent = who || ''; $('who').dataset.who = who || '';
+    if (tale.sound) Sound.voice(text);
     Art.set({ speaker: who }); $('note').textContent = note || '';
     $('spoken').textContent = (who ? who + ': ' : '') + text + (note && document.body.classList.contains('eye') ? ' Dianna: ' + note : '');
     const done = el('span'), rest = el('span', 'rest', text); line.replaceChildren(done, rest);
@@ -33,7 +34,7 @@
       let n = 0, full = false;
       const finish = () => { full = true; done.textContent = text; rest.textContent = ''; panel.classList.add('ready'); };
       if (calm) finish(); else ticker(dt => { if (full) return false; n += dt * 58; if (n >= text.length) { finish(); return false; } done.textContent = text.slice(0, n); rest.textContent = text.slice(n); });
-      advance = () => { if (!full) return finish(); advance = null; panel.classList.remove('ready'); next(); };
+      advance = () => { if (!full) return finish(); advance = null; Sound.hush(); panel.classList.remove('ready'); next(); };
     });
   }
 
@@ -90,7 +91,7 @@
   };
 
   async function play(who, from, state) {
-    S = state; tale = Story.tales[who]; named = false; $('title').hidden = true; $('choices').setAttribute('aria-label', tale.asks); Sound.start(); Sound.mute(muted);
+    S = state; tale = Story.tales[who]; named = false; $('title').hidden = true; $('choices').setAttribute('aria-label', tale.asks); Sound.start(); Sound.mute(muted); if (tale.sound) Sound.load(tale.sound);
     const hers = who === 'vicent' && unlocked(); $('eyeBtn').hidden = !hers; setEye(hers && S.again); // only Vicent carries her eye
     for (let i = from; i < tale.chapters.length; i++) {
       const ch = tale.chapters[i]; if (i) store.set('save', { who, chapter: ch.id, state: S });
@@ -111,9 +112,9 @@
     const menu = $('menu'), save = store.get('save', null), old = save && Story.tales[save.who], at = old ? old.chapters.findIndex(c => c.id === save.chapter) : -1;
     const add = (cls, text, fn) => { const b = el('button', cls, text); b.onclick = e => { e.stopPropagation(); fn(b); }; menu.append(b); return b; };
     menu.replaceChildren(); Art.scene('title', { rain: 0.5, cut: true });
-    if (at > 0) add('cut', `Continue: ${old.name}, “${old.chapters[at].title}”`, () => play(save.who, at, save.state));
-    if (unlocked()) { const box = el('div', 'nights'); nights(box, () => {}); menu.append(box); }
-    else { add('cut', at > 0 ? 'Start again' : 'Walk in', () => play('vicent', 0, Story.fresh(false))); menu.append(el('p', 'hint', 'Three other people saw what happened. Finish Vicent’s night to play theirs.')); }
+    const back = at > 0 && add('cut', 'Continue', () => play(save.who, at, save.state)); if (back) back.append(el('span', '', `${old.name}, “${old.chapters[at].title}”`));
+    if (unlocked()) { const box = el('div', 'nights'); if (back) box.append(back); nights(box, () => {}); menu.append(box); }
+    else { add('cut', at > 0 ? 'Start again' : 'Walk in', () => play('vicent', 0, Story.fresh(false))); menu.append(el('p', 'hint', 'Four other people saw what happened. Finish Vicent’s night to play theirs.')); }
     add('plain', PACE[pace][0], b => { const k = Object.keys(PACE); pace = k[(k.indexOf(pace) + 1) % k.length]; store.set('pace', pace); b.textContent = PACE[pace][0]; });
   }
 
