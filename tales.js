@@ -513,7 +513,7 @@
   /* ================= HATIM ================= */
   const F_ = 'HER FATHER', B_ = 'MY BROTHER', W_ = 'MY WIFE';
   const hatim = {
-    name: 'Hatim', tag: 'the gravedigger', asks: 'What does Hatim do?', sound: 'hatim-sound.js', // the only night with a recorded voice
+    name: 'Hatim', tag: 'the gravedigger', asks: 'What does Hatim do?',
     recap: () => ({ from: 'notes', head: 'What the crows brought him', empty: 'Nothing. They’d had a hard month too.' }),
     endings: {
       whole: { title: 'Nothing is lost', line: 'Hatim gave Dianna back her eye.' },

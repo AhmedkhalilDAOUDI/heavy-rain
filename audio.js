@@ -1,4 +1,4 @@
-// Every sound is synthesised here, except Hatim's night, which adds recordings from hatim-sound.js.
+// Music, rain and effects are synthesised here. The voices, and Hatim's music and effects, are recordings in voice-*.js.
 const Sound = (() => {
   let ac, out, music, rainGain, rainLow, dripGain, verb, noise, muted = false;
   let track = null, timer = null, rainLevel = 0.35, indoor = true, rainOn = false;
@@ -21,19 +21,28 @@ const Sound = (() => {
   }
 
   /* ---------- recordings: base64 in a script, because a page opened by double-click can't fetch files ---------- */
-  const clips = {}, buffers = {}; let loading = null, speaking = null;
+  const clips = {}, buffers = {}, loads = {}; let speaking = null;
   function load(src) {
-    return loading || (loading = new Promise(done => { const s = document.createElement('script'); s.src = src; s.onload = done; s.onerror = () => { loading = null; done(); }; document.head.append(s); }));
+    return loads[src] || (loads[src] = new Promise(done => { const s = document.createElement('script'); s.src = src; s.onload = done; s.onerror = () => { delete loads[src]; done(); }; document.head.append(s); }));
   }
   async function buffer(name) { // null when there is no such recording: the game carries on without it
-    await loading; if (!clips[name]) return null;
-    try { return await (buffers[name] || (buffers[name] = ac.decodeAudioData(Uint8Array.from(atob(clips[name]), c => c.charCodeAt(0)).buffer))); } catch { return null; }
+    if (!clips[name]) await Promise.all(Object.values(loads)); if (!clips[name]) return null;
+    try { return await ac.decodeAudioData(Uint8Array.from(atob(clips[name]), c => c.charCodeAt(0)).buffer); } catch { return null; }
   }
-  function hush() { if (!speaking) return; const v = speaking; speaking = null; if (v.src) { v.gain.gain.setTargetAtTime(0, ac.currentTime, 0.03); v.src.stop(ac.currentTime + 0.2); } music.gain.setTargetAtTime(0.8, ac.currentTime, 0.4); }
-  async function voice(text) {
-    if (!ac) return; hush(); const v = speaking = {}, b = await buffer(text); if (speaking !== v) return; if (!b) { speaking = null; return; }
-    v.src = ac.createBufferSource(); v.gain = ac.createGain(); v.src.buffer = b; v.src.connect(v.gain); v.gain.connect(out); v.src.onended = () => { if (speaking === v) hush(); };
-    music.gain.setTargetAtTime(0.4, ac.currentTime, 0.15); v.src.start();
+  const kept = name => buffers[name] || (buffers[name] = buffer(name)); // music and effects repeat; spoken lines aren't worth the memory
+  function hush() {
+    const v = speaking; if (!v) return; speaking = null; music.gain.setTargetAtTime(0.8, ac.currentTime, 0.4);
+    if (v.src) { v.gain.gain.setTargetAtTime(0, ac.currentTime, 0.03); v.src.stop(ac.currentTime + 0.2); } if (v.done) v.done();
+  }
+  // Speaks recordings one after another. Settles when the last one ends or something hushes it.
+  async function voice(names) {
+    if (!ac) return; hush(); const v = speaking = {};
+    for (const name of names) {
+      const b = await buffer(name); if (speaking !== v) return; if (!b) continue;
+      music.gain.setTargetAtTime(0.4, ac.currentTime, 0.15); v.src = ac.createBufferSource(); v.gain = ac.createGain(); v.src.buffer = b; v.src.connect(v.gain); v.gain.connect(out);
+      await new Promise(done => { v.done = v.src.onended = done; v.src.start(); }); if (speaking !== v) return; v.src = null;
+    }
+    hush();
   }
 
   /* ---------- instruments: t is absolute time, bus is where it goes ---------- */
@@ -121,7 +130,7 @@ const Sound = (() => {
     if (!name) return;
     const bus = ac.createGain(); bus.connect(music); bus.gain.setValueAtTime(0, ac.currentTime); bus.gain.linearRampToValueAtTime(1, ac.currentTime + Math.min(fadeTime, name === 'fight' ? 0.05 : fadeTime));
     const mine = track = { name, t: TUNES[name], bus, step: 0, next: ac.currentTime + 0.1 };
-    if (mine.t.clip) buffer(mine.t.clip).then(b => { if (!b || track !== mine) return; const s = mine.src = ac.createBufferSource(); s.buffer = b; s.loop = true; s.connect(bus); s.start(); });
+    if (mine.t.clip) kept(mine.t.clip).then(b => { if (!b || track !== mine) return; const s = mine.src = ac.createBufferSource(); s.buffer = b; s.loop = true; s.connect(bus); s.start(); });
   }
 
   const SFX = {
@@ -139,7 +148,7 @@ const Sound = (() => {
     drip(t) { const o = osc(out, 'sine', 900, t, 0.002, 0.06, 0.1, 0, 1); o.frequency.exponentialRampToValueAtTime(1500, t + 0.07); },
   };
 
-  for (const name of ['crows', 'hoop', 'engine', 'horn', 'shovel']) SFX[name] = () => buffer(name).then(b => { if (!b) return; const s = ac.createBufferSource(); s.buffer = b; s.connect(out); s.start(); });
+  for (const name of ['crows', 'hoop', 'engine', 'horn', 'shovel']) SFX[name] = () => kept(name).then(b => { if (!b) return; const s = ac.createBufferSource(); s.buffer = b; s.connect(out); s.start(); });
 
   function applyRain(time = 1.5) {
     if (!ac) return; const t = ac.currentTime, v = rainOn ? (indoor ? 0.05 + rainLevel * 0.24 : 0.06 + rainLevel * 0.34) : 0;

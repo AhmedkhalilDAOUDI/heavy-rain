@@ -9,7 +9,7 @@
   const PACE = { normal: ['Timed choices: normal', 1], slow: ['Timed choices: twice as long', 2], off: ['Timed choices: no clock', 0] };
   let pace = store.get('pace', 'normal'), muted = store.get('muted', false), seen = store.get('seen', []);
   if (!PACE[pace]) pace = 'normal';
-  let S, tale, named = false, advance = null, picking = null; // tale: whose night is being played
+  let S, night, tale, named = false, advance = null, picking = null; // night: whose it is, by its key in Story.tales
   const unlocked = () => Object.keys(Story.tales.vicent.endings).some(e => seen.includes(e));
 
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -23,10 +23,11 @@
     Art.set({ rain: level }); Sound.rain(level, inside);
   }
 
-  function show(who, text, note) {
+  const clip = (as, text) => `${night}|${as}|${text}`; // how the recordings are named
+  function show(who, text, note, as = who) {
     const panel = $('panel'), line = $('line'); panel.hidden = false; panel.classList.remove('ready');
     $('choices').replaceChildren(); $('who').textContent = who || ''; $('who').dataset.who = who || '';
-    if (tale.sound) Sound.voice(text);
+    Sound.voice([clip(as, text), ...(note && document.body.classList.contains('eye') ? [clip('eye', note)] : [])]);
     Art.set({ speaker: who }); $('note').textContent = note || '';
     $('spoken').textContent = (who ? who + ': ' : '') + text + (note && document.body.classList.contains('eye') ? ' Dianna: ' + note : '');
     const done = el('span'), rest = el('span', 'rest', text); line.replaceChildren(done, rest);
@@ -57,22 +58,28 @@
     });
   }
 
-  const record = (list, opt) => { const id = Story.record(S, list, opt); weather(); return id; };
+  // The choice is said out loud before the night moves on. A click skips it.
+  async function pick(list, opt) {
+    const id = Story.record(S, list, opt); weather(); if (!opt || muted || !Sound.has(clip('choice', opt.t))) return id;
+    const says = opt.t.startsWith('“'); $('who').textContent = $('who').dataset.who = says ? tale.name.toUpperCase() : ''; $('note').textContent = ''; $('line').textContent = $('spoken').textContent = opt.t; if (says) Art.set({ speaker: tale.name.toUpperCase() });
+    advance = Sound.hush; await Sound.voice([clip('choice', opt.t)]); advance = null; return id;
+  }
 
   const g = {
     get s() { return S; },
-    n: (text, note) => show(named ? 'DIANNA' : '', text, note),
+    n: (text, note) => show(named ? 'DIANNA' : '', text, note, ''),
     say: (who, text, note) => show(who, text, note),
-    choose: async list => record(list, await options(list, 0)),
-    timed: async (seconds, list) => record(list, await options(list, seconds)),
+    choose: async list => pick(list, await options(list, 0)),
+    timed: async (seconds, list) => pick(list, await options(list, seconds)),
     scene: (name, props) => Art.scene(name, props), art: props => Art.set(props),
     music: Sound.music, sfx: Sound.sfx, lightning: Art.lightning, shake: Art.shake, wait,
     rain(level, inside) { S.sky = level; weather(inside); }, // null: back to following the lies
     reveal() { named = true; },
-    async card(text) { $('panel').hidden = true; $('card').firstElementChild.textContent = text; $('spoken').textContent = text; $('card').hidden = false; await wait(1900); $('card').hidden = true; },
+    async card(text) { $('panel').hidden = true; $('card').firstElementChild.textContent = text; $('spoken').textContent = text; $('card').hidden = false;
+      await Promise.all([wait(1900), muted ? 0 : Promise.race([Sound.voice([clip('card', text)]), wait(6000)])]); $('card').hidden = true; },
     letter: () => new Promise(done => {
-      $('panel').hidden = true; $('paper').replaceChildren(...Story.letter.map(t => el('p', '', t))); $('letter').hidden = false; $('letter').scrollTop = 0; $('fold').focus({ preventScroll: true });
-      $('fold').onclick = e => { e.stopPropagation(); $('letter').hidden = true; done(); };
+      $('panel').hidden = true; $('paper').replaceChildren(...Story.letter.map(t => el('p', '', t))); $('letter').hidden = false; $('letter').scrollTop = 0; $('fold').focus({ preventScroll: true }); Sound.voice(Story.letter.map(t => clip('letter', t)));
+      $('fold').onclick = e => { e.stopPropagation(); Sound.hush(); $('letter').hidden = true; done(); };
     }),
     lids: (from, to, secs) => { $('panel').hidden = true; let t = 0; return new Promise(done => ticker(dt => { t += dt; const p = Math.min(1, t / secs); Art.set({ lid: from + (to - from) * p * p * (3 - 2 * p) }); if (p === 1) { done(); return false; } })); },
     async openEye() { await wait(1100); await g.lids(0, 1, 2.6); await wait(500); },
@@ -87,11 +94,13 @@
       const h = el('h2', '', E.title); h.tabIndex = -1;
       box.replaceChildren(h, el('p', '', E.line), el('h3', '', R.head), S[R.from].length ? list : el('p', '', R.empty), el('h3', '', 'Endings'), found, el('h3', '', 'The same night, as'), next, help);
       box.hidden = false; box.scrollTop = 0; h.focus({ preventScroll: true });
+      const page = [E.title, E.line, R.head, ...(S[R.from].length ? S[R.from] : [R.empty])].flatMap(w => w.said ? [clip('choice', w.said), clip('end', w.truth)] : [clip('end', w)]);
+      if (page.every(Sound.has)) Sound.voice(page); // half a page read aloud makes no sense
     },
   };
 
   async function play(who, from, state) {
-    S = state; tale = Story.tales[who]; named = false; $('title').hidden = true; $('choices').setAttribute('aria-label', tale.asks); Sound.start(); Sound.mute(muted); if (tale.sound) Sound.load(tale.sound);
+    S = state; night = who; tale = Story.tales[who]; named = false; $('title').hidden = true; $('choices').setAttribute('aria-label', tale.asks); Sound.start(); Sound.mute(muted); Sound.load(`voice-${who}.js`);
     const hers = who === 'vicent' && unlocked(); $('eyeBtn').hidden = !hers; setEye(hers && S.again); // only Vicent carries her eye
     for (let i = from; i < tale.chapters.length; i++) {
       const ch = tale.chapters[i]; if (i) store.set('save', { who, chapter: ch.id, state: S });
